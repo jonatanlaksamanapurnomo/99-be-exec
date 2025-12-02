@@ -1,0 +1,390 @@
+{
+	"info": {
+		"name": "Public API Service",
+		"description": "Collection for testing the Public API endpoints that aggregate listing and user services",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/ping",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"ping"
+					]
+				},
+				"description": "Health check endpoint that verifies connectivity to listing service, user service, and public API"
+			},
+			"response": []
+		},
+		{
+			"name": "Get All Listings",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					]
+				},
+				"description": "Get all listings with user information (default pagination: page_num=1, page_size=10)"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Listings with Pagination",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings?page_num=1&page_size=5",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					],
+					"query": [
+						{
+							"key": "page_num",
+							"value": "1",
+							"description": "Page number (starts at 1)"
+						},
+						{
+							"key": "page_size",
+							"value": "5",
+							"description": "Number of items per page"
+						}
+					]
+				},
+				"description": "Get listings with custom pagination parameters"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Listings by User ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings?user_id=1",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					],
+					"query": [
+						{
+							"key": "user_id",
+							"value": "1",
+							"description": "Filter listings by user ID"
+						}
+					]
+				},
+				"description": "Get listings filtered by specific user ID"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Listings with All Filters",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings?page_num=1&page_size=10&user_id=1",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					],
+					"query": [
+						{
+							"key": "page_num",
+							"value": "1",
+							"description": "Page number"
+						},
+						{
+							"key": "page_size",
+							"value": "10",
+							"description": "Items per page"
+						},
+						{
+							"key": "user_id",
+							"value": "1",
+							"description": "Filter by user ID"
+						}
+					]
+				},
+				"description": "Get listings with pagination and user filter"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Listing - Rent",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"user_id\": 1,\n  \"listing_type\": \"rent\",\n  \"price\": 5000\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					]
+				},
+				"description": "Create a new rental listing"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Listing - Sale",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"user_id\": 1,\n  \"listing_type\": \"sale\",\n  \"price\": 150000\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					]
+				},
+				"description": "Create a new sale listing"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Listing - Invalid Type (Error)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"user_id\": 1,\n  \"listing_type\": \"invalid\",\n  \"price\": 5000\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					]
+				},
+				"description": "Test error handling with invalid listing type (must be 'rent' or 'sale')"
+			},
+			"response": []
+		},
+		{
+			"name": "Create Listing - Invalid Price (Error)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"user_id\": 1,\n  \"listing_type\": \"rent\",\n  \"price\": -100\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					]
+				},
+				"description": "Test error handling with negative price"
+			},
+			"response": []
+		},
+		{
+			"name": "Create User",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"John Doe\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/public-api/users",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"users"
+					]
+				},
+				"description": "Create a new user via public API"
+			},
+			"response": []
+		},
+		{
+			"name": "Create User - Empty Name (Error)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/public-api/users",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"users"
+					]
+				},
+				"description": "Test error handling when creating user with empty name"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Listings - Invalid Page Number (Error)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings?page_num=0&page_size=10",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					],
+					"query": [
+						{
+							"key": "page_num",
+							"value": "0",
+							"description": "Invalid page number (must be >= 1)"
+						},
+						{
+							"key": "page_size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "Test error handling with invalid pagination"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Listings - Invalid User ID (Error)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/public-api/listings?user_id=invalid",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"public-api",
+						"listings"
+					],
+					"query": [
+						{
+							"key": "user_id",
+							"value": "invalid",
+							"description": "Invalid user ID format"
+						}
+					]
+				},
+				"description": "Test error handling with non-numeric user ID"
+			},
+			"response": []
+		}
+	]
+}
