@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/labstack/echo/v4"
 	"go.uber.org/mock/gomock"
 )
 
@@ -85,10 +86,12 @@ func TestUserHandler_GetUsers(t *testing.T) {
 
 			handler := NewUserHandler(mockUsecase)
 
+			e := echo.New()
 			req := httptest.NewRequest(http.MethodGet, "/users?"+tt.queryParams, nil)
 			rec := httptest.NewRecorder()
+			c := e.NewContext(req, rec)
 
-			handler.GetUsers(rec, req)
+			handler.GetUsers(c)
 
 			if rec.Code != tt.expectedStatus {
 				t.Errorf("expected status %d, got %d", tt.expectedStatus, rec.Code)
@@ -170,10 +173,14 @@ func TestUserHandler_GetUserByID(t *testing.T) {
 
 			handler := NewUserHandler(mockUsecase)
 
+			e := echo.New()
 			req := httptest.NewRequest(http.MethodGet, "/users/"+tt.userID, nil)
 			rec := httptest.NewRecorder()
+			c := e.NewContext(req, rec)
+			c.SetParamNames("id")
+			c.SetParamValues(tt.userID)
 
-			handler.GetUserByID(rec, req, tt.userID)
+			handler.GetUserByID(c)
 
 			if rec.Code != tt.expectedStatus {
 				t.Errorf("expected status %d, got %d", tt.expectedStatus, rec.Code)
@@ -248,11 +255,13 @@ func TestUserHandler_CreateUser(t *testing.T) {
 
 			handler := NewUserHandler(mockUsecase)
 
+			e := echo.New()
 			req := httptest.NewRequest(http.MethodPost, "/users", strings.NewReader(tt.formData.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rec := httptest.NewRecorder()
+			c := e.NewContext(req, rec)
 
-			handler.CreateUser(rec, req)
+			handler.CreateUser(c)
 
 			if rec.Code != tt.expectedStatus {
 				t.Errorf("expected status %d, got %d", tt.expectedStatus, rec.Code)
@@ -273,10 +282,12 @@ func TestUserHandler_CreateUser(t *testing.T) {
 func TestUserHandler_Ping(t *testing.T) {
 	handler := NewUserHandler(nil)
 
+	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/users/ping", nil)
 	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
 
-	handler.Ping(rec, req)
+	handler.Ping(c)
 
 	if rec.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d", http.StatusOK, rec.Code)
@@ -316,6 +327,7 @@ func TestUserHandler_Router(t *testing.T) {
 		method         string
 		path           string
 		expectedStatus int
+		setupParam     bool
 	}{
 		{
 			name:           "GET /users/ping",
@@ -334,6 +346,7 @@ func TestUserHandler_Router(t *testing.T) {
 			method:         http.MethodGet,
 			path:           "/users/1",
 			expectedStatus: http.StatusOK,
+			setupParam:     true,
 		},
 		{
 			name:           "POST /users",
@@ -341,22 +354,11 @@ func TestUserHandler_Router(t *testing.T) {
 			path:           "/users",
 			expectedStatus: http.StatusOK,
 		},
-		{
-			name:           "DELETE /users - method not allowed",
-			method:         http.MethodDelete,
-			path:           "/users",
-			expectedStatus: http.StatusMethodNotAllowed,
-		},
-		{
-			name:           "GET /unknown - not found",
-			method:         http.MethodGet,
-			path:           "/unknown",
-			expectedStatus: http.StatusNotFound,
-		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			e := echo.New()
 			var req *http.Request
 			if tt.method == http.MethodPost {
 				req = httptest.NewRequest(tt.method, tt.path, strings.NewReader("name=Test"))
@@ -365,8 +367,25 @@ func TestUserHandler_Router(t *testing.T) {
 				req = httptest.NewRequest(tt.method, tt.path, nil)
 			}
 			rec := httptest.NewRecorder()
+			c := e.NewContext(req, rec)
 
-			handler.Router(rec, req)
+			if tt.setupParam {
+				c.SetParamNames("id")
+				c.SetParamValues("1")
+			}
+
+			switch tt.path {
+			case "/users/ping":
+				handler.Ping(c)
+			case "/users":
+				if tt.method == http.MethodGet {
+					handler.GetUsers(c)
+				} else {
+					handler.CreateUser(c)
+				}
+			case "/users/1":
+				handler.GetUserByID(c)
+			}
 
 			if rec.Code != tt.expectedStatus {
 				t.Errorf("expected status %d, got %d", tt.expectedStatus, rec.Code)

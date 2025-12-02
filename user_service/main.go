@@ -8,8 +8,9 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net/http"
 
+	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -53,10 +54,21 @@ func main() {
 	userUsecase := usecase.NewUserUsecase(userRepo)
 	userHandler := http2.NewUserHandler(userUsecase)
 
+	// Initialize Echo
+	e := echo.New()
+
+	// Middleware
+	if *debug {
+		e.Use(middleware.Logger())
+	}
+	e.Use(middleware.Recover())
+
 	// Set up routes
-	http.HandleFunc("/users/", userHandler.Router)
-	http.HandleFunc("/users", userHandler.Router)
+	e.GET("/users/ping", userHandler.Ping)
+	e.GET("/users", userHandler.GetUsers)
+	e.GET("/users/:id", userHandler.GetUserByID)
+	e.POST("/users", userHandler.CreateUser)
 
 	log.Printf("Starting user service. PORT: %d, DEBUG: %v", *port, *debug)
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", *port), nil))
+	e.Logger.Fatal(e.Start(fmt.Sprintf(":%d", *port)))
 }

@@ -3,11 +3,11 @@ package http
 import (
 	"99-be-exec/user_service/interfaces"
 	"99-be-exec/user_service/usecase"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
+
+	"github.com/labstack/echo/v4"
 )
 
 type UsersResponse struct {
@@ -35,16 +35,10 @@ func NewUserHandler(uc interfaces.UserUsecase) *UserHandler {
 	return &UserHandler{userUsecase: uc}
 }
 
-func (h *UserHandler) writeJSON(w http.ResponseWriter, statusCode int, data interface{}) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-	json.NewEncoder(w).Encode(data)
-}
-
 // GetUsers handles GET /users
-func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
-	pageNumStr := r.URL.Query().Get("page_num")
-	pageSizeStr := r.URL.Query().Get("page_size")
+func (h *UserHandler) GetUsers(c echo.Context) error {
+	pageNumStr := c.QueryParam("page_num")
+	pageSizeStr := c.QueryParam("page_size")
 
 	pageNum := 1
 	pageSize := 10
@@ -53,8 +47,7 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 		var err error
 		pageNum, err = strconv.Atoi(pageNumStr)
 		if err != nil {
-			h.writeJSON(w, http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid page_num"})
-			return
+			return c.JSON(http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid page_num"})
 		}
 	}
 
@@ -62,108 +55,56 @@ func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 		var err error
 		pageSize, err = strconv.Atoi(pageSizeStr)
 		if err != nil {
-			h.writeJSON(w, http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid page_size"})
-			return
+			return c.JSON(http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid page_size"})
 		}
 	}
 
 	users, err := h.userUsecase.GetAllUsers(pageNum, pageSize)
 	if err != nil {
 		if errors.Is(err, usecase.ErrInvalidPageNum) || errors.Is(err, usecase.ErrInvalidPageSize) {
-			h.writeJSON(w, http.StatusBadRequest, ErrorResponse{Result: false, Error: err.Error()})
-			return
+			return c.JSON(http.StatusBadRequest, ErrorResponse{Result: false, Error: err.Error()})
 		}
-		h.writeJSON(w, http.StatusInternalServerError, ErrorResponse{Result: false, Error: "database error"})
-		return
+		return c.JSON(http.StatusInternalServerError, ErrorResponse{Result: false, Error: "database error"})
 	}
 
-	h.writeJSON(w, http.StatusOK, UsersResponse{Result: true, Users: users})
+	return c.JSON(http.StatusOK, UsersResponse{Result: true, Users: users})
 }
 
-// GetUserByID handles GET /users/{id}
-func (h *UserHandler) GetUserByID(w http.ResponseWriter, r *http.Request, idStr string) {
+// GetUserByID handles GET /users/:id
+func (h *UserHandler) GetUserByID(c echo.Context) error {
+	idStr := c.Param("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		h.writeJSON(w, http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid user id"})
-		return
+		return c.JSON(http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid user id"})
 	}
 
 	user, err := h.userUsecase.GetUserByID(id)
 	if err != nil {
 		if errors.Is(err, usecase.ErrUserNotFound) {
-			h.writeJSON(w, http.StatusNotFound, ErrorResponse{Result: false, Error: "user not found"})
-			return
+			return c.JSON(http.StatusNotFound, ErrorResponse{Result: false, Error: "user not found"})
 		}
-		h.writeJSON(w, http.StatusInternalServerError, ErrorResponse{Result: false, Error: "database error"})
-		return
+		return c.JSON(http.StatusInternalServerError, ErrorResponse{Result: false, Error: "database error"})
 	}
 
-	h.writeJSON(w, http.StatusOK, UserResponse{Result: true, User: user})
+	return c.JSON(http.StatusOK, UserResponse{Result: true, User: user})
 }
 
 // CreateUser handles POST /users
-func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
-		h.writeJSON(w, http.StatusBadRequest, ErrorResponse{Result: false, Error: "invalid form data"})
-		return
-	}
-
-	name := r.FormValue("name")
+func (h *UserHandler) CreateUser(c echo.Context) error {
+	name := c.FormValue("name")
 
 	user, err := h.userUsecase.CreateUser(name)
 	if err != nil {
 		if errors.Is(err, usecase.ErrInvalidName) {
-			h.writeJSON(w, http.StatusBadRequest, ErrorResponse{Result: false, Errors: []string{"name is required"}})
-			return
+			return c.JSON(http.StatusBadRequest, ErrorResponse{Result: false, Errors: []string{"name is required"}})
 		}
-		h.writeJSON(w, http.StatusInternalServerError, ErrorResponse{Result: false, Error: "error creating user"})
-		return
+		return c.JSON(http.StatusInternalServerError, ErrorResponse{Result: false, Error: "error creating user"})
 	}
 
-	h.writeJSON(w, http.StatusOK, UserResponse{Result: true, User: user})
+	return c.JSON(http.StatusOK, UserResponse{Result: true, User: user})
 }
 
 // Ping handles GET /users/ping
-func (h *UserHandler) Ping(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("pong!"))
-}
-
-// Router handles routing for /users endpoints
-func (h *UserHandler) Router(w http.ResponseWriter, r *http.Request) {
-	path := r.URL.Path
-
-	// Handle /users/ping
-	if path == "/users/ping" {
-		h.Ping(w, r)
-		return
-	}
-
-	// Handle /users (list or create)
-	if path == "/users" {
-		switch r.Method {
-		case http.MethodGet:
-			h.GetUsers(w, r)
-		case http.MethodPost:
-			h.CreateUser(w, r)
-		default:
-			h.writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{Result: false, Error: "method not allowed"})
-		}
-		return
-	}
-
-	// Handle /users/{id}
-	if strings.HasPrefix(path, "/users/") {
-		idStr := strings.TrimPrefix(path, "/users/")
-		if idStr != "" && !strings.Contains(idStr, "/") {
-			if r.Method != http.MethodGet {
-				h.writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{Result: false, Error: "method not allowed"})
-				return
-			}
-			h.GetUserByID(w, r, idStr)
-			return
-		}
-	}
-
-	h.writeJSON(w, http.StatusNotFound, ErrorResponse{Result: false, Error: "not found"})
+func (h *UserHandler) Ping(c echo.Context) error {
+	return c.String(http.StatusOK, "pong!")
 }

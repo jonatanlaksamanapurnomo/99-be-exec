@@ -1,0 +1,227 @@
+{
+	"info": {
+		"name": "User Service API",
+		"description": "Collection for testing the User Service endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:6001/users/ping",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users",
+						"ping"
+					]
+				},
+				"description": "Ping endpoint to check if the service is running"
+			},
+			"response": []
+		},
+		{
+			"name": "Get All Users",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:6001/users",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users"
+					]
+				},
+				"description": "Get all users with default pagination (page_num=1, page_size=10)"
+			},
+			"response": []
+		},
+		{
+			"name": "Get All Users with Pagination",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:6001/users?page_num=1&page_size=5",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users"
+					],
+					"query": [
+						{
+							"key": "page_num",
+							"value": "1",
+							"description": "Page number (starts at 1)"
+						},
+						{
+							"key": "page_size",
+							"value": "5",
+							"description": "Number of items per page"
+						}
+					]
+				},
+				"description": "Get users with custom pagination parameters"
+			},
+			"response": []
+		},
+		{
+			"name": "Get User by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:6001/users/1",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users",
+						"1"
+					]
+				},
+				"description": "Get a specific user by their ID"
+			},
+			"response": []
+		},
+		{
+			"name": "Create User",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					}
+				],
+				"body": {
+					"mode": "urlencoded",
+					"urlencoded": [
+						{
+							"key": "name",
+							"value": "John Doe",
+							"description": "User's name",
+							"type": "text"
+						}
+					]
+				},
+				"url": {
+					"raw": "http://localhost:6001/users",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users"
+					]
+				},
+				"description": "Create a new user with a name"
+			},
+			"response": []
+		},
+		{
+			"name": "Create User - Empty Name (Error)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					}
+				],
+				"body": {
+					"mode": "urlencoded",
+					"urlencoded": [
+						{
+							"key": "name",
+							"value": "",
+							"description": "Empty name to test validation",
+							"type": "text"
+						}
+					]
+				},
+				"url": {
+					"raw": "http://localhost:6001/users",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users"
+					]
+				},
+				"description": "Test error handling when creating a user with an empty name"
+			},
+			"response": []
+		},
+		{
+			"name": "Get User by Invalid ID (Error)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:6001/users/999999",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users",
+						"999999"
+					]
+				},
+				"description": "Test error handling when fetching a non-existent user"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Users - Invalid Page Number (Error)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:6001/users?page_num=0&page_size=10",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "6001",
+					"path": [
+						"users"
+					],
+					"query": [
+						{
+							"key": "page_num",
+							"value": "0",
+							"description": "Invalid page number (must be >= 1)"
+						},
+						{
+							"key": "page_size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "Test error handling with invalid pagination parameters"
+			},
+			"response": []
+		}
+	]
+}
