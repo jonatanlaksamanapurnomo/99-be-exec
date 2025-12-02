@@ -30,12 +30,10 @@ type UserHandler struct {
 	userUsecase interfaces.UserUsecase
 }
 
-// NewUserHandler creates a new user HTTP handler
 func NewUserHandler(uc interfaces.UserUsecase) *UserHandler {
 	return &UserHandler{userUsecase: uc}
 }
 
-// GetUsers handles GET /users
 func (h *UserHandler) GetUsers(c echo.Context) error {
 	pageNumStr := c.QueryParam("page_num")
 	pageSizeStr := c.QueryParam("page_size")
@@ -70,7 +68,6 @@ func (h *UserHandler) GetUsers(c echo.Context) error {
 	return c.JSON(http.StatusOK, UsersResponse{Result: true, Users: users})
 }
 
-// GetUserByID handles GET /users/:id
 func (h *UserHandler) GetUserByID(c echo.Context) error {
 	idStr := c.Param("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -89,7 +86,6 @@ func (h *UserHandler) GetUserByID(c echo.Context) error {
 	return c.JSON(http.StatusOK, UserResponse{Result: true, User: user})
 }
 
-// CreateUser handles POST /users
 func (h *UserHandler) CreateUser(c echo.Context) error {
 	name := c.FormValue("name")
 
@@ -104,7 +100,6 @@ func (h *UserHandler) CreateUser(c echo.Context) error {
 	return c.JSON(http.StatusOK, UserResponse{Result: true, User: user})
 }
 
-// Ping handles GET /users/ping
 func (h *UserHandler) Ping(c echo.Context) error {
 	return c.String(http.StatusOK, "pong!")
 }
