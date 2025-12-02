@@ -1,303 +1,434 @@
-# Backend Tech Challenge
-An exercise to assess your skills with backend development and microservices architecture.
+# 99-BE-EXEC - Backend Microservices System
 
-You are required to use either Java (Spring Boot), Go, or Python (Tornado framework). A great submission would demonstrate a grasp of the principles of microservice architecture.
+A microservices-based system for managing users and property listings (rent/sale). Built with **Go (Echo framework)** for user and public API services, and **Python (Tornado)** for the listing service.
 
-## Introduction
-We're building a system that stores information about users and properties that are available to rent or buy. The system is designed as a set of small web applications that each perform a specific task (otherwise known as "microservices").
+## 🏗️ Architecture
 
-Please read [the Wikipedia article about microservices](https://en.wikipedia.org/wiki/Microservices) if you are not familar with the architecture before.
+This system comprises 3 independent microservices:
 
-Some parts of the system have been built already. We need your help to complete the rest!
+- **Listing Service** (Python/Tornado): Manages property listings data
+- **User Service** (Go/Echo): Manages user data with SQLite database
+- **Public API** (Go/Echo): Public-facing API layer that aggregates data from other services
 
-### Architecture
-This system comprises of 3 independent web applications:
+### Architecture Principles
 
-- **Listing service:** Stores all the information about properties that are available to rent and buy
-- **User service:** Stores information about all the users in the system
-- **Public API layer:** Set of APIs that are exposed to the web/public
+Services are backed by their own databases and expose REST APIs. **No direct database access** between services - all communication happens through REST APIs. The Public API layer orchestrates calls to backend services and presents unified data to external clients.
 
-The listing service and user service are backed by relevant databases to persist data. The services are essentially a wrapper around their respective databases to manipulate the data stored in them. For this reason, the services are not intended to be directly accessible by any external client/application.
+---
 
-Services are free to store the data in any format they wish (in a SQL table, or as a document in a NoSQL db, etc.). The only requirement is for them to expose a set of REST APIs that return data in a standardised JSON format. Services are the guardians/gatekeepers for their respective databases. **Any other application/service that wishes to access the data must go solely through the REST APIs exposed by the service. It cannot access the data directly from the database at any cost.**
+## 📋 Prerequisites
 
-How does the mobile app or user-facing website access the data in the system? This is where the public API layer comes in. The public API layer is a web application that contains APIs that can be called by external clients/applications. This web application is responsible for interacting with the listing/user service through its APIs to pull out the relevant data and return it to the external caller in the appropriate format.
+### Required Software
 
-### 1) Listing Service
-The listing service stores information about properties that are available to rent or buy. These are the fields available in a listing object:
+- **Go 1.25.4+** - For user_service and public_api
+- **Python 3.x** - For listing_service
+- **pip** - Python package manager
+- **virtualenv** - Python virtual environment manager
+- **Git** - Version control
 
-- `id (int)`: Listing ID _(auto-generated)_
-- `user_id (int)`: ID of the user who created the listing _(required)_
-- `price (int)`: Price of the listing. Should be above zero _(required)_
-- `listing_type (str)`: Type of the listing. `rent` or `sale` _(required)_
-- `created_at (int)`: Created at timestamp. In microseconds _(auto-generated)_
-- `updated_at (int)`: Updated at timestamp. In microseconds _(auto-generated)_
+### Install Go
 
-#### APIs
-##### Get all listings
-Returns all the listings available in the db (sorted in descending order of creation date). Callers can use `page_num` and `page_size` to paginate through all the listings available. Optionally, you can specify a `user_id` to only retrieve listings created by that user.
-
-```
-URL: GET /listings
-
-Parameters:
-page_num = int # Default = 1
-page_size = int # Default = 10
-user_id = str # Optional. Will only return listings by this user if specified
-```
-```json
-Response:
-{
-    "result": true,
-    "listings": [
-        {
-            "id": 1,
-            "user_id": 1,
-            "listing_type": "rent",
-            "price": 6000,
-            "created_at": 1475820997000000,
-            "updated_at": 1475820997000000,
-        }
-    ]
-}
+**macOS (Homebrew):**
+```bash
+brew install go
 ```
 
-##### Create listing
-```
-URL: POST /listings
-Content-Type: application/x-www-form-urlencoded
+**Or download from:** https://go.dev/dl/
 
-Parameters: (All parameters are required)
-user_id = int
-listing_type = str
-price = int
-```
-```json
-Response:
-{
-    "result": true,
-    "listing": {
-        "id": 1,
-        "user_id": 1,
-        "listing_type": "rent",
-        "price": 6000,
-        "created_at": 1475820997000000,
-        "updated_at": 1475820997000000,
-    }
-}
+Verify installation:
+```bash
+go version  # Should show go1.25.4 or higher
 ```
 
-### 2) User Service
-The user service stores information about all the users on the system. Fields available in the user object:
+### Install Python Dependencies
 
-- `id (int)`: User ID _(auto-generated)_
-- `name (str)`: Full name of the user _(required)_
-- `created_at (int)`: Created at timestamp. In microseconds _(auto-generated)_
-- `updated_at (int)`: Updated at timestamp. In microseconds _(auto-generated)_
-
-#### APIs
-##### Get all users
-Returns all the users available in the db (sorted in descending order of creation date).
-
-```
-URL: GET /users
-
-Parameters:
-page_num = int # Default = 1
-page_size = int # Default = 10
-```
-```json
-Response:
-{
-    "result": true,
-    "users": [
-        {
-            "id": 1,
-            "name": "Suresh Subramaniam",
-            "created_at": 1475820997000000,
-            "updated_at": 1475820997000000,
-        }
-    ]
-}
+**Install pip** (if not already installed):
+```bash
+# macOS/Linux
+curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py
+python3 get-pip.py
 ```
 
-##### Get specific user
-Retrieve a user by ID
-```
-URL: GET /users/{id}
-```
-```json
-Response:
-{
-    "result": true,
-    "user": {
-        "id": 1,
-        "name": "Suresh Subramaniam",
-        "created_at": 1475820997000000,
-        "updated_at": 1475820997000000,
-    }
-}
+**Install virtualenv:**
+```bash
+pip install virtualenv
+# or
+pip3 install virtualenv
 ```
 
-##### Create user
-```
-URL: POST /users
-Content-Type: application/x-www-form-urlencoded
+---
 
-Parameters: (All parameters are required)
-name = str
-```
-```json
-Response:
-{
-    "result": true,
-    "user": {
-        "id": 1,
-        "name": "Suresh Subramaniam",
-        "created_at": 1475820997000000,
-        "updated_at": 1475820997000000,
-    }
-}
-```
+## 🚀 Installation & Setup
 
-### 3) Public APIs
-These are the public facing APIs that can be called by external clients such as mobile applications or the user facing website.
-
-##### Get listings
-Get all the listings available in the system (sorted in descending order of creation date). Callers can use `page_num` and `page_size` to paginate through all the listings available. Optionally, you can specify a `user_id` to only retrieve listings created by that user.
-
-```
-URL: GET /public-api/listings
-
-Parameters:
-page_num = int # Default = 1
-page_size = int # Default = 10
-user_id = str # Optional
-```
-```json
-{
-    "result": true,
-    "listings": [
-        {
-            "id": 1,
-            "listing_type": "rent",
-            "price": 6000,
-            "created_at": 1475820997000000,
-            "updated_at": 1475820997000000,
-            "user": {
-                "id": 1,
-                "name": "Suresh Subramaniam",
-                "created_at": 1475820997000000,
-                "updated_at": 1475820997000000,
-            },
-        }
-    ]
-}
-
-```
-
-##### Create user
-```
-URL: POST /public-api/users
-Content-Type: application/json
-```
-```json
-Request body: (JSON body)
-{
-    "name": "Lorel Ipsum"
-}
-```
-```json
-Response:
-{
-    "user": {
-        "id": 1,
-        "name": "Lorel Ipsum",
-        "created_at": 1475820997000000,
-        "updated_at": 1475820997000000,
-    }
-}
-```
-
-##### Create listing
-```
-URL: POST /public-api/listings
-Content-Type: application/json
-```
-```json
-Request body: (JSON body)
-{
-    "user_id": 1,
-    "listing_type": "rent",
-    "price": 6000
-}
-```
-```json
-Response:
-{
-    "listing": {
-        "id": 143,
-        "user_id": 1,
-        "listing_type": "rent",
-        "price": 6000,
-        "created_at": 1475820997000000,
-        "updated_at": 1475820997000000,
-    }
-}
-```
-
-## Setup
-The listing service has been built already. You need to build the remaining two components: the user service and the public API layer. 
-
-The first priority would be to get the listing service up and running! You will need Python 3 to run the example.
-
-### Install pip
-pip is a handy tool to install libraries/dependencies for your python programs. pip should already come installed on your system. Head over to https://pip.pypa.io/en/stable/installing/ for steps to install pip if it's not available.
-
-### Install virtualenv
-We use virtualenv to create an isolated running environment to install dependencies and launch the web application. Head over to https://virtualenv.pypa.io/en/latest/installation.html for instructions to install virtualenv.
-
-### Install dependencies
-Once you have pip and virtualenv set up, we can proceed to create the environment to run our web applications:
+### 1. Clone the Repository
 
 ```bash
-# Locate the path for the Python 3 installation
+git clone git@github.com:jonatanlaksamanapurnomo/99-be-exec.git
+cd 99-be-exec
+```
+
+### 2. Install Go Dependencies
+
+```bash
+# Install all Go dependencies and tools
+make deps
+```
+
+This will:
+- Run `go mod tidy` to download dependencies
+- Install `mockgen` for generating test mocks
+
+### 3. Generate Mocks (Optional - for development/testing)
+
+```bash
+make mocks
+```
+
+### 4. Set Up Python Virtual Environment (for Listing Service)
+
+```bash
+# Find Python 3 path
 which python3
 
-# Create the virtual environment in a folder named "env" in the current directory
-virtualenv env --python=<path_to_python_3>
+# Create virtual environment
+virtualenv env --python=$(which python3)
 
-# Start the virtual environment
+# Activate virtual environment
 source env/bin/activate
 
-# Install the required dependencies/libraries
+# Install Python dependencies
+pip install -r python-libs.txt
+
+# Verify installation
+pip freeze  # Should show tornado==6.1
+```
+
+---
+
+## 🏃 Running the Services
+
+### Option 1: Using Makefile (Recommended)
+
+**Terminal 1 - Listing Service:**
+```bash
+make run-listing
+# Runs on: http://localhost:6002
+```
+
+**Terminal 2 - User Service:**
+```bash
+make run-user
+# Runs on: http://localhost:6001
+```
+
+**Terminal 3 - Public API:**
+```bash
+make run-public
+# Runs on: http://localhost:8080
+```
+
+### Option 2: Manual Start
+
+**Listing Service:**
+```bash
+python3 listing_service.py --port=6002 --debug=true
+```
+
+**User Service:**
+```bash
+go run ./user_service --port=6001 --debug=true
+```
+
+**Public API:**
+```bash
+go run ./public_api --port=8080 --debug=true
+```
+
+---
+
+## 🧪 Testing
+
+### Run All Tests
+
+```bash
+make test
+```
+
+This runs tests for both `user_service` and `public_api`.
+
+### Run Tests for Specific Service
+
+```bash
+# User service only
+go test -v ./user_service/...
+
+# Public API only
+go test -v ./public_api/...
+```
+
+---
+
+## 🔨 Building
+
+### Build All Services
+
+```bash
+make build
+```
+
+Binaries will be created in the `bin/` directory:
+- `bin/user_service`
+- `bin/public_api`
+
+### Run Built Binaries
+
+```bash
+./bin/user_service --port=6001 --debug=true
+./bin/public_api --port=8080 --debug=true
+```
+
+---
+
+## 📚 API Documentation
+
+### 1. Listing Service (Port 6002)
+
+#### Get All Listings
+```bash
+GET /listings?page_num=1&page_size=10&user_id=1
+
+curl "http://localhost:6002/listings?page_num=1&page_size=10"
+```
+
+#### Create Listing
+```bash
+POST /listings
+Content-Type: application/x-www-form-urlencoded
+
+curl -X POST http://localhost:6002/listings \
+  -d "user_id=1" \
+  -d "listing_type=rent" \
+  -d "price=5000"
+```
+
+#### Health Check
+```bash
+GET /listings/ping
+
+curl http://localhost:6002/listings/ping
+```
+
+---
+
+### 2. User Service (Port 6001)
+
+#### Get All Users
+```bash
+GET /users?page_num=1&page_size=10
+
+curl "http://localhost:6001/users?page_num=1&page_size=10"
+```
+
+#### Get User by ID
+```bash
+GET /users/:id
+
+curl http://localhost:6001/users/1
+```
+
+#### Create User
+```bash
+POST /users
+Content-Type: application/x-www-form-urlencoded
+
+curl -X POST http://localhost:6001/users \
+  -d "name=John Doe"
+```
+
+#### Health Check
+```bash
+GET /users/ping
+
+curl http://localhost:6001/users/ping
+```
+
+---
+
+### 3. Public API (Port 8080)
+
+#### Get Listings with User Info
+```bash
+GET /public-api/listings?page_num=1&page_size=10&user_id=1
+
+curl "http://localhost:8080/public-api/listings?page_num=1&page_size=10"
+```
+
+#### Create User
+```bash
+POST /public-api/users
+Content-Type: application/json
+
+curl -X POST http://localhost:8080/public-api/users \
+  -H "Content-Type: application/json" \
+  -d '{"name": "John Doe"}'
+```
+
+#### Create Listing
+```bash
+POST /public-api/listings
+Content-Type: application/json
+
+curl -X POST http://localhost:8080/public-api/listings \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 1, "listing_type": "rent", "price": 5000}'
+```
+
+#### Health Check
+```bash
+GET /public-api/ping
+
+curl http://localhost:8080/public-api/ping
+```
+
+---
+
+## 📮 Postman Collections
+
+Import these collections into Postman for easy API testing:
+
+1. **User Service API**: `user_service_postman_collection.json`
+   - Includes all user service endpoints with examples
+   - Pre-configured for localhost:6001
+
+2. **Public API**: `public_api_postman_collection.json`
+   - Includes all public API endpoints with examples
+   - Pre-configured for localhost:8080
+
+**To Import:**
+1. Open Postman
+2. Click **Import** → **Upload Files**
+3. Select the JSON file
+4. Start testing!
+
+---
+
+## 🛠️ Makefile Commands
+
+| Command | Description |
+|---------|-------------|
+| `make deps` | Install Go dependencies and mockgen |
+| `make mocks` | Generate mocks for testing |
+| `make build` | Build both Go services |
+| `make test` | Run all tests |
+| `make run-listing` | Run listing service (Python) |
+| `make run-user` | Run user service (Go) |
+| `make run-public` | Run public API (Go) |
+| `make clean` | Remove binaries and databases |
+
+---
+
+## 📁 Project Structure
+
+```
+99-be-exec/
+├── user_service/           # User microservice (Go + Echo)
+│   ├── handler/           # HTTP handlers
+│   ├── usecase/          # Business logic
+│   ├── repository/       # Data access layer
+│   ├── interfaces/       # Interface definitions
+│   ├── mocks/           # Generated mocks
+│   └── main.go          # Entry point
+├── public_api/            # Public API gateway (Go + Echo)
+│   ├── handler/          # HTTP handlers
+│   ├── usecase/         # Business logic
+│   ├── repository/      # HTTP clients to other services
+│   ├── interfaces/      # Interface definitions
+│   └── main.go         # Entry point
+├── listing_service.py     # Listing microservice (Python + Tornado)
+├── Makefile              # Build and run commands
+├── go.mod                # Go dependencies
+├── go.sum                # Go dependency checksums
+├── python-libs.txt       # Python dependencies
+└── README.md            # This file
+```
+
+---
+
+## 🔧 Technologies Used
+
+- **Go 1.25.4** - Primary backend language
+- **Echo v4** - High-performance Go web framework
+- **SQLite3** - Embedded database for user service
+- **Python 3** - Listing service
+- **Tornado** - Python web framework
+- **gomock** - Mock generation for testing
+
+---
+
+## 🧹 Cleanup
+
+Remove build artifacts and databases:
+
+```bash
+make clean
+```
+
+This removes:
+- `bin/` directory (compiled binaries)
+- `users.db` (SQLite database)
+- `listings.db` (if exists)
+
+---
+
+## 🐛 Troubleshooting
+
+### "go: command not found"
+- Install Go: `brew install go` (macOS) or download from go.dev
+- Verify: `go version`
+
+### "make: command not found"
+- macOS: `xcode-select --install`
+- Linux: `sudo apt-get install build-essential`
+
+### "python3: command not found"
+- Install Python 3 from python.org or use your package manager
+
+### Port Already in Use
+```bash
+# Check what's using the port
+lsof -i :6001  # or :6002, :8080
+
+# Kill the process
+kill -9 <PID>
+```
+
+### Virtual Environment Issues
+```bash
+# Deactivate current environment
+deactivate
+
+# Remove and recreate
+rm -rf env
+virtualenv env --python=$(which python3)
+source env/bin/activate
 pip install -r python-libs.txt
 ```
-You'll see `(env)` show up at the beginning of the command line if you've started virtual environment successfully. To check if the dependencies are installed correctly, run `pip freeze` and check if the output looks something like this:
 
-```
-tornado==6.1
-```
+---
 
-### Run the listing service
-Now we're all set to run the listing service!
+## 📄 License
 
-```bash
-# Run the listing service
-python listing_service.py --port=6000 --debug=true
-```
-The following settings that can be configured via command-line arguments when starting the app:
+This project is part of a technical assessment exercise.
 
-- `port`: The port number to run the application on (default: `6000`)
-- `debug`: Runs the application in debug mode. Applications running in debug mode will automatically reload in response to file changes. (default: `true`)
+---
 
-### Create listings
-Time to add some data into the listing service!
+## 👤 Author
 
-```bash
-curl localhost:8888/listings -XPOST \
-    -d user_id=1 \
-    -d listing_type=rent \
-    -d price=4500
-```
+**Jonathan Laksamana Purnomo**
+GitHub: [@jonatanlaksamanapurnomo](https://github.com/jonatanlaksamanapurnomo)
 
+---
+
+## 🙏 Acknowledgments
+
+Built as part of 99.co backend engineering assessment.
